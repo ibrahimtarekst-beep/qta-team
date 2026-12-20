@@ -248,7 +248,8 @@ dialog::backdrop{background:rgba(8,30,56,.5);backdrop-filter:blur(2px)}
 <dialog id="dlg"><form id="cform"><div class="dh"><h2 id="dt">عميل</h2><button type="button" class="ib" id="close" aria-label="إغلاق"><svg class="ic"><use href="#i-x"/></svg></button></div>
  <div class="db"><div class="sec">بيانات الشخص</div><div class="g2">
   <label class="f">الاسم *<input class="in" id="f-name" required></label><label class="f">الشركة *<input class="in" id="f-company" required></label>
-  <label class="f">المسمى الوظيفي<input class="in" id="f-title"></label><label class="f">القطاع<select class="in" id="f-sector"></select></label></div>
+  <label class="f">المسمى الوظيفي<input class="in" id="f-title"></label><label class="f">القطاع<select class="in" id="f-sector"></select></label>
+  <label class="f full">عدد موظفي الشركة (تقريباً)<input class="in" id="f-companySize" type="number" min="0" inputmode="numeric" placeholder="مثال: 250"><small id="csz" style="color:var(--mut)"></small></label></div>
   <div class="sec">التواصل</div><div class="g2"><label class="f">الموبايل<input class="in" id="f-mobile" dir="ltr" inputmode="tel"><small id="mwarn" style="color:var(--amber)"></small></label><label class="f">الإيميل<input class="in" id="f-email" type="email" dir="ltr"></label>
   <label class="f full">رابط LinkedIn<input class="in" id="f-linkedin" dir="ltr"></label></div>
   <div class="sec">المتابعة</div><div class="f" style="margin-bottom:12px">الحالة<div class="rad" id="f-status"></div></div>
@@ -364,6 +365,7 @@ function act(href,icn,label,ext){const a=el('a','ib');a.append(ic(icn));a.title=
 function cardOf(c){const S=D.statuses,si=S.indexOf(c.status),d=el('article','cc'),h=el('div','cc-h');h.append(avatar(c.name));
   const t=el('div','cc-t');t.append(el('h3',null,c.name),el('p',null,c.title||'—'));h.append(t);d.append(h);
   const co=el('div','co');co.append(ic('bld'),el('span',null,c.company));if(META.sectors.filter(s=>s.active).length>1&&c.sector){const sc=el('span','chip',secName(c.sector));sc.style.marginInlineStart='auto';sc.style.background=secColor(c.sector)+'1f';sc.style.color=secColor(c.sector);co.append(sc)}d.append(co);
+  if(c.companySize!=null){const z=el('div');z.style.cssText='display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-top:-4px';z.append(ic('users'),el('span',null,c.companySize.toLocaleString('en-US')+' موظف · '+sizeTxt(c.companySize)));d.append(z)}
   const st=el('div','steps');for(let i=1;i<=6;i++){const b=el('i');if(si===6)b.style.background='#FDA4AF';else if(si>=i)b.style.background=SC[si];st.append(b)}d.append(st);
   const m=el('div','meta');m.append(el('span','chip '+(si===6?'red':si>=5?'green':si>=3?'':'gray'),c.status));if(c.owner)m.append(el('span','chip gray',c.owner));if(c.priority&&c.priority!=='جديد من Apollo')m.append(el('span','chip',c.priority));
   if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile)m.append(el('span','chip amber','بيانات ناقصة'));progs(c).forEach(x=>{const t=x.program.length>30?x.program.slice(0,30)+'…':x.program;const ch=el('span','chip',t+(x.trainees?' · '+x.trainees+' متدرب':''));ch.title=x.program;m.append(ch)});d.append(m);
@@ -377,7 +379,7 @@ function openEdit(c){editing=c;const S=D.statuses;$('dt').textContent=c?'تعد�
   $('f-status').replaceChildren(...S.map((s,i)=>{const l=el('label'),r=el('input');r.type='radio';r.name='st';r.value=s;r.checked=(c?c.status:S[0])===s;l.append(r,el('span',null,s));return l}));
   opts($('f-owner'),D.team);$('f-owner').value=c?c.owner:'';$('f-owner').disabled=!isMgr();$('f-owner').parentElement.hidden=!isMgr();
   $('prl').replaceChildren(...[...new Set(D.contacts.map(x=>x.priority).filter(Boolean))].map(v=>new Option(v,v)));PL=(c?progs(c):[]).map(x=>({program:x.program,trainees:x.trainees||''}));renderPL();
-  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');mobWarn();$('dlg').showModal();$('f-name').focus()}
+  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');$('f-companySize').value=c&&c.companySize!=null?c.companySize:'';sizeHint();mobWarn();$('dlg').showModal();$('f-name').focus()}
 let PL=[];
 const progs=c=>c.programs||[];
 function renderPL(){const sid=$('f-sector').value,base=META.programs.filter(p=>p.sector===sid).map(p=>p.title);
@@ -389,10 +391,12 @@ function renderPL(){const sid=$('f-sector').value,base=META.programs.filter(p=>p
 function totPL(){const t=PL.filter(r=>r.program).reduce((a,r)=>a+(parseInt(r.trainees,10)||0),0);$('ptot').hidden=!t;$('ptot').textContent='إجمالي المتدربين: '+t}
 $('padd2').onclick=()=>{PL.push({program:'',trainees:''});renderPL()};
 $('f-sector').onchange=()=>renderPL();
+const sizeTxt=n=>n==null||n===''?'':(n<50?'شركة صغيرة':n<250?'شركة متوسطة':n<1000?'شركة كبيرة':'شركة ضخمة');
+function sizeHint(){const v=$('f-companySize').value;$('csz').textContent=v===''?'':sizeTxt(+v)}$('f-companySize').oninput=sizeHint;
 function mobWarn(){const v=$('f-mobile').value.trim(),d=digits(v);$('mwarn').textContent=v&&!/^9665\d{8}$/.test(d)?'تنبيه: الرقم لا يبدو موبايل سعودي':''}$('f-mobile').oninput=mobWarn;
 $('add').onclick=()=>openEdit(null);$('close').onclick=$('cancel').onclick=()=>$('dlg').close();
 $('cform').onsubmit=async e=>{e.preventDefault();const p={sector:$('f-sector').value,status:(document.querySelector('#f-status input:checked')||{}).value};
-  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>p[k]=$('f-'+k).value);p.programs=PL.filter(r=>r.program).map(r=>({program:r.program,trainees:parseInt(r.trainees,10)||0}));if(isMgr())p.owner=$('f-owner').value;if(editing){p.id=editing.id;p.updatedAt=editing.updatedAt}
+  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>p[k]=$('f-'+k).value);if($('f-companySize').value!=='')p.companySize=+$('f-companySize').value;else if(editing&&editing.companySize!=null)p.companySize='';p.programs=PL.filter(r=>r.program).map(r=>({program:r.program,trainees:parseInt(r.trainees,10)||0}));if(isMgr())p.owner=$('f-owner').value;if(editing){p.id=editing.id;p.updatedAt=editing.updatedAt}
   $('save').disabled=true;$('ferr').textContent='';try{D.contacts=await rpc('app_save',{p_token:token,p});$('dlg').close();toast('تم الحفظ');renderClients()}catch(x){$('ferr').textContent=fail(x)}finally{$('save').disabled=false}};
 /* history */
 async function openHist(c){$('ht').textContent='سجل: '+c.name;$('hl').replaceChildren(el('li',null,'جارٍ التحميل...'));$('hdlg').showModal();
@@ -400,7 +404,7 @@ async function openHist(c){$('ht').textContent='سجل: '+c.name;$('hl').replace
 $('hclose').onclick=()=>$('hdlg').close();
 /* export / import */
 $('csv').onclick=()=>{$('cmenu').open=false;const cols=['company','name','title','priority','mobile','email','linkedin','owner','status','program','trainees','followUp','notes'];
-  dl('clients-'+riyadh()+'.csv',toCSV([['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector)])]),'text/csv')};
+  dl('clients-'+riyadh()+'.csv',toCSV([['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع','عدد موظفي الشركة'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector),c.companySize==null?'':c.companySize])]),'text/csv')};
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const d=[',',';','\t'].map(x=>[x,first.split(x).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
@@ -503,7 +507,7 @@ $('dxl').onclick=async()=>{const X=DX;if(!X)return;const S=X.statuses,t=X.totals
   const sum=[['تقرير أداء الفريق',riyadh(),SEC?secName(SEC):'كل القطاعات'],['إجمالي العملاء',t.total],['تم التواصل',t.contacted],['مهتمون',t.interested],['اجتماع أو تسجيل',t.meetings],['تم التسجيل',t.registered],['غير مهتم',t.declined],['متدربون متوقعون',t.trainees],['متابعات متأخرة',t.overdue]];
   const team=[['العضو','العملاء',...S,'تم التواصل','متأخرة','متدربون متوقعون','آخر تحديث للعملاء','آخر ظهور'],...X.team.map(m=>[m.name,m.total,...S.map(s=>m.byStatus[s]||0),m.total-(m.byStatus[S[0]]||0),m.overdue,m.trainees,m.lastActivity?FM.format(new Date(m.lastActivity)):'',m.lastSeen?FM.format(new Date(m.lastSeen)):''])];
   const cols=['company','name','title','priority','mobile','email','linkedin','owner','status','program','trainees','followUp','notes'];
-  const cl=[['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector)])];
+  const cl=[['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع','عدد موظفي الشركة'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector),c.companySize==null?'':c.companySize])];
   const ac=[['الوقت','المستخدم','العملية','العميل','التفاصيل'],...X.activity.map(a=>[FM.format(new Date(a.at)),a.who,a.action,a.contact,a.detail])];
   try{if(!window.XLSX)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('x'));document.head.append(sc)});
     const wb=XLSX.utils.book_new();[['ملخص',sum],['الفريق',team],['العملاء',cl],['السجل',ac]].forEach(([n,d])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),n));wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'team-report-'+riyadh()+'.xlsx')}
