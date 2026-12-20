@@ -253,8 +253,8 @@ dialog::backdrop{background:rgba(8,30,56,.5);backdrop-filter:blur(2px)}
   <label class="f full">رابط LinkedIn<input class="in" id="f-linkedin" dir="ltr"></label></div>
   <div class="sec">المتابعة</div><div class="f" style="margin-bottom:12px">الحالة<div class="rad" id="f-status"></div></div>
   <div class="g2"><label class="f">المسؤول<select class="in" id="f-owner"></select></label><label class="f">الأولوية<input class="in" id="f-priority" list="prl"><datalist id="prl"></datalist></label>
-  <label class="f full">البرنامج المناسب<select class="in" id="f-program"></select></label>
-  <label class="f">عدد المتدربين المتوقع<input class="in" id="f-trainees" inputmode="numeric"></label><label class="f">المتابعة القادمة<input class="in" id="f-followUp" type="date"></label></div>
+  <div class="full"><div class="f">البرامج التدريبية المناسبة (مع عدد المتدربين لكل برنامج)</div><div id="pl"></div><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button type="button" class="btn sm" id="padd2"><svg class="ic"><use href="#i-plus"/></svg>إضافة برنامج</button><span id="ptot" class="chip green" hidden></span></div></div>
+  <label class="f">المتابعة القادمة<input class="in" id="f-followUp" type="date"></label></div>
   <div class="sec">ملاحظات</div><label class="f"><textarea class="in" id="f-notes" maxlength="1000"></textarea></label><p class="err" id="ferr" role="alert"></p></div>
  <div class="df"><button type="button" class="btn" id="cancel">إلغاء</button><button class="btn pri" id="save">حفظ</button></div></form></dialog>
 <dialog id="hdlg"><div class="dh"><h2 id="ht">السجل</h2><button class="ib" id="hclose" aria-label="إغلاق"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="db"><ul class="tl" id="hl"></ul></div></dialog>
@@ -339,12 +339,12 @@ function go(v,force){view=v;['clients','programs','chat','dash','users'].forEach
   if(v==='users')loadUsers().catch(x=>$('uerr').textContent=fail(x))}
 /* ---------- clients ---------- */
 const isDue=c=>c.followUp&&c.followUp<=riyadh()&&c.status!=='تم التسجيل'&&c.status!=='غير مهتم';
-function baseList(){const q=$('q').value.trim().toLowerCase();return D.contacts.filter(c=>(!SEC||c.sector===SEC)&&(!OWN||c.owner===OWN)&&(!$('fp').value||c.priority===$('fp').value)&&(!PROG||c.program===PROG)&&(!q||(c.name+' '+c.company+' '+c.title+' '+c.email+' '+c.mobile).toLowerCase().includes(q)))}
+function baseList(){const q=$('q').value.trim().toLowerCase();return D.contacts.filter(c=>(!SEC||c.sector===SEC)&&(!OWN||c.owner===OWN)&&(!$('fp').value||c.priority===$('fp').value)&&(!PROG||progs(c).some(x=>x.program===PROG))&&(!q||(c.name+' '+c.company+' '+c.title+' '+c.email+' '+c.mobile).toLowerCase().includes(q)))}
 function renderClients(){const S=D.statuses,all=D.contacts.filter(c=>!SEC||c.sector===SEC);
   $('add').hidden=D.me.role==='viewer';$('cmenu').hidden=D.me.role==='viewer';$('imp').hidden=!isMgr();
   $('csub').textContent=all.length+' عميل'+(SEC?' في '+secName(SEC):'')+' · تم التواصل مع '+all.filter(c=>c.status!==S[0]).length;
   const ps=[...new Set(all.map(c=>c.priority).filter(Boolean))],cp=$('fp').value;opts($('fp'),ps,'كل الأولويات');$('fp').value=ps.includes(cp)?cp:'';
-  const pr=[...new Set(all.map(c=>c.program).filter(Boolean))];opts($('fprog'),pr,'كل البرامج');$('fprog').value=pr.includes(PROG)?PROG:(PROG='','');$('fprog').hidden=!pr.length;
+  const pr=[...new Set(all.flatMap(c=>progs(c).map(x=>x.program)))];opts($('fprog'),pr,'كل البرامج');$('fprog').value=pr.includes(PROG)?PROG:(PROG='','');$('fprog').hidden=!pr.length;
   const mem=D.me.role==='member'?[D.me.name]:D.team;
   $('team').hidden=D.me.role==='member';
   $('team').replaceChildren(...mem.map(n=>{const mine=all.filter(c=>c.owner===n),w=mine.filter(c=>c.status!==S[0]).length,b=el('button','tm');b.type='button';b.setAttribute('aria-pressed',OWN===n);
@@ -366,7 +366,7 @@ function cardOf(c){const S=D.statuses,si=S.indexOf(c.status),d=el('article','cc'
   const co=el('div','co');co.append(ic('bld'),el('span',null,c.company));if(META.sectors.filter(s=>s.active).length>1&&c.sector){const sc=el('span','chip',secName(c.sector));sc.style.marginInlineStart='auto';sc.style.background=secColor(c.sector)+'1f';sc.style.color=secColor(c.sector);co.append(sc)}d.append(co);
   const st=el('div','steps');for(let i=1;i<=6;i++){const b=el('i');if(si===6)b.style.background='#FDA4AF';else if(si>=i)b.style.background=SC[si];st.append(b)}d.append(st);
   const m=el('div','meta');m.append(el('span','chip '+(si===6?'red':si>=5?'green':si>=3?'':'gray'),c.status));if(c.owner)m.append(el('span','chip gray',c.owner));if(c.priority&&c.priority!=='جديد من Apollo')m.append(el('span','chip',c.priority));
-  if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile)m.append(el('span','chip amber','بيانات ناقصة'));if(c.program)m.append(el('span','chip',c.program.length>34?c.program.slice(0,34)+'…':c.program));d.append(m);
+  if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile)m.append(el('span','chip amber','بيانات ناقصة'));progs(c).forEach(x=>{const t=x.program.length>30?x.program.slice(0,30)+'…':x.program;const ch=el('span','chip',t+(x.trainees?' · '+x.trainees+' متدرب':''));ch.title=x.program;m.append(ch)});d.append(m);
   const a=el('div','acts'),dg=digits(c.mobile);a.append(act(c.mobile?'tel:+'+dg:'','phone','اتصال'),act(dg?'https://wa.me/'+dg:'','wa','واتساب',1),act(c.email?'mailto:'+c.email:'','mail','إيميل'),act(c.linkedin,'in','LinkedIn',1));
   if(canEdit(c)){const s=el('select');s.setAttribute('aria-label','الحالة');S.forEach(x=>s.add(new Option(x,x)));s.value=c.status;s.onchange=async()=>{try{D.contacts=await rpc('app_save',{p_token:token,p:{id:c.id,updatedAt:c.updatedAt,status:s.value}});toast('تم تحديث الحالة');renderClients()}catch(x){toast(fail(x),1);s.value=c.status}};a.append(s);
     const e=el('button','ib');e.type='button';e.title='تعديل';e.setAttribute('aria-label','تعديل');e.append(ic('cog'));e.onclick=()=>openEdit(c);a.append(e)}
@@ -376,14 +376,23 @@ function openEdit(c){editing=c;const S=D.statuses;$('dt').textContent=c?'تعد�
   const sec=c?c.sector:(SEC||(META.sectors.find(s=>s.active)||{}).id);opts($('f-sector'),META.sectors.filter(s=>s.active||s.id===sec).map(s=>[s.id,s.name]));$('f-sector').value=sec;
   $('f-status').replaceChildren(...S.map((s,i)=>{const l=el('label'),r=el('input');r.type='radio';r.name='st';r.value=s;r.checked=(c?c.status:S[0])===s;l.append(r,el('span',null,s));return l}));
   opts($('f-owner'),D.team);$('f-owner').value=c?c.owner:'';$('f-owner').disabled=!isMgr();$('f-owner').parentElement.hidden=!isMgr();
-  $('prl').replaceChildren(...[...new Set(D.contacts.map(x=>x.priority).filter(Boolean))].map(v=>new Option(v,v)));fillPrograms(c?c.program:'');
-  ['name','company','title','mobile','email','linkedin','priority','trainees','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');mobWarn();$('dlg').showModal();$('f-name').focus()}
-function fillPrograms(cur){const sid=$('f-sector').value,list=META.programs.filter(p=>p.sector===sid).map(p=>p.title);if(cur&&!list.includes(cur))list.push(cur);opts($('f-program'),list,'— بدون —');$('f-program').value=cur||''}
-$('f-sector').onchange=()=>fillPrograms($('f-program').value);
+  $('prl').replaceChildren(...[...new Set(D.contacts.map(x=>x.priority).filter(Boolean))].map(v=>new Option(v,v)));PL=(c?progs(c):[]).map(x=>({program:x.program,trainees:x.trainees||''}));renderPL();
+  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');mobWarn();$('dlg').showModal();$('f-name').focus()}
+let PL=[];
+const progs=c=>c.programs||[];
+function renderPL(){const sid=$('f-sector').value,base=META.programs.filter(p=>p.sector===sid).map(p=>p.title);
+  $('pl').replaceChildren(...PL.map((r,i)=>{const w=el('div');w.style.cssText='display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px;align-items:center';
+    const s=el('select','in');s.style.margin='0';s.setAttribute('aria-label','البرنامج');const used=PL.filter((_,j)=>j!==i).map(x=>x.program);const list=[...new Set([...base,r.program].filter(x=>x&&!used.includes(x)))];
+    opts(s,list,'— اختر برنامج —');s.value=r.program;s.onchange=()=>{r.program=s.value};
+    const n=el('input','in');n.style.margin='0';n.type='number';n.min='0';n.max='100000';n.placeholder='العدد';n.setAttribute('aria-label','عدد المتدربين');n.value=r.trainees;n.oninput=()=>{r.trainees=n.value;totPL()};
+    const x=el('button','ib');x.type='button';x.setAttribute('aria-label','حذف البرنامج');x.append(ic('x'));x.onclick=()=>{PL.splice(i,1);renderPL()};w.append(s,n,x);return w}));totPL()}
+function totPL(){const t=PL.filter(r=>r.program).reduce((a,r)=>a+(parseInt(r.trainees,10)||0),0);$('ptot').hidden=!t;$('ptot').textContent='إجمالي المتدربين: '+t}
+$('padd2').onclick=()=>{PL.push({program:'',trainees:''});renderPL()};
+$('f-sector').onchange=()=>renderPL();
 function mobWarn(){const v=$('f-mobile').value.trim(),d=digits(v);$('mwarn').textContent=v&&!/^9665\d{8}$/.test(d)?'تنبيه: الرقم لا يبدو موبايل سعودي':''}$('f-mobile').oninput=mobWarn;
 $('add').onclick=()=>openEdit(null);$('close').onclick=$('cancel').onclick=()=>$('dlg').close();
 $('cform').onsubmit=async e=>{e.preventDefault();const p={sector:$('f-sector').value,status:(document.querySelector('#f-status input:checked')||{}).value};
-  ['name','company','title','mobile','email','linkedin','priority','program','trainees','followUp','notes'].forEach(k=>p[k]=$('f-'+k).value);if(isMgr())p.owner=$('f-owner').value;if(editing){p.id=editing.id;p.updatedAt=editing.updatedAt}
+  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>p[k]=$('f-'+k).value);p.programs=PL.filter(r=>r.program).map(r=>({program:r.program,trainees:parseInt(r.trainees,10)||0}));if(isMgr())p.owner=$('f-owner').value;if(editing){p.id=editing.id;p.updatedAt=editing.updatedAt}
   $('save').disabled=true;$('ferr').textContent='';try{D.contacts=await rpc('app_save',{p_token:token,p});$('dlg').close();toast('تم الحفظ');renderClients()}catch(x){$('ferr').textContent=fail(x)}finally{$('save').disabled=false}};
 /* history */
 async function openHist(c){$('ht').textContent='سجل: '+c.name;$('hl').replaceChildren(el('li',null,'جارٍ التحميل...'));$('hdlg').showModal();
@@ -391,7 +400,7 @@ async function openHist(c){$('ht').textContent='سجل: '+c.name;$('hl').replace
 $('hclose').onclick=()=>$('hdlg').close();
 /* export / import */
 $('csv').onclick=()=>{$('cmenu').open=false;const cols=['company','name','title','priority','mobile','email','linkedin','owner','status','program','trainees','followUp','notes'];
-  dl('clients-'+riyadh()+'.csv',toCSV([['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>c[k]),secName(c.sector)])]),'text/csv')};
+  dl('clients-'+riyadh()+'.csv',toCSV([['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector)])]),'text/csv')};
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const d=[',',';','\t'].map(x=>[x,first.split(x).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
@@ -421,17 +430,17 @@ function renderPrograms(){const all=META.programs.filter(p=>!SEC||p.sector===SEC
   $('psub').textContent=all.length+' برنامجاً'+(SEC?' في '+secName(SEC):' في كل القطاعات')+' · مجانية بشهادات معتمدة';
   $('padd').hidden=!isMgr();const cur=$('plv').value;opts($('plv'),LV,'كل المستويات');$('plv').value=cur;
   const hrs=all.reduce((a,p)=>a+p.hours,0);
-  $('pst').replaceChildren(...[[all.length,'برنامج'],[hrs,'ساعة تدريبية'],[all.filter(p=>p.level==='متقدم').length,'متقدم'],[D.contacts.filter(c=>c.program&&all.some(p=>p.title===c.program)).length,'عميل مرتبط ببرنامج']].map(([n,l])=>{const d=el('div');d.append(el('b',null,String(n)),el('span',null,l));return d}));
+  $('pst').replaceChildren(...[[all.length,'برنامج'],[hrs,'ساعة تدريبية'],[all.filter(p=>p.level==='متقدم').length,'متقدم'],[D.contacts.filter(c=>progs(c).some(x=>all.some(p=>p.title===x.program))).length,'عميل مرتبط ببرنامج']].map(([n,l])=>{const d=el('div');d.append(el('b',null,String(n)),el('span',null,l));return d}));
   $('pgrid').replaceChildren(...(list.length?list.map(p=>{const b=el('button','pc');b.type='button';b.style.setProperty('--sec',secColor(p.sector));b.append(el('span','code',p.code),el('h3',null,p.title));
     const m=el('div','meta');m.append(el('span','chip',p.level),el('span','chip gray',p.hours+' ساعة'),el('span','chip gray',p.mode));b.append(m);if(p.trainer)b.append(el('small',{},'المدرب: '+p.trainer));
-    const n=D.contacts.filter(c=>c.program===p.title).length;if(n)b.append(el('span','chip green',n+' عميل مهتم'));b.onclick=()=>openProgram(p);return b}):[el('div','empty','لا توجد برامج مطابقة.')]))}
+    const cl=D.contacts.filter(c=>progs(c).some(x=>x.program===p.title)),n=cl.length,tr=cl.reduce((a,c)=>a+(progs(c).find(x=>x.program===p.title).trainees||0),0);if(n)b.append(el('span','chip green',n+' عميل · '+tr+' متدرب'));b.onclick=()=>openProgram(p);return b}):[el('div','empty','لا توجد برامج مطابقة.')]))}
 $('pq').oninput=renderPrograms;$('plv').onchange=renderPrograms;
 function openProgram(p){$('pt').textContent=p.code+' · '+p.title;const b=$('pbody');b.replaceChildren();
   const kv=el('div','kv');[['المستوى',p.level],['المدة',p.hours+' ساعة · '+p.days+' أيام'],['نمط التنفيذ',p.mode],['المدرب',p.trainer||'—'],['الجهة',p.provider],['القطاع',secName(p.sector)]].forEach(([k,v])=>{const d=el('div');d.append(el('small',null,k),el('b',null,v));kv.append(d)});
   b.append(kv);if(p.goal){b.append(el('div','sec','الهدف العام'),el('p',null,p.goal))}
   if(p.skills.length){b.append(el('div','sec','الأهداف المهارية'));const u=el('ul','ul2');p.skills.forEach(s=>u.append(el('li',null,s)));b.append(u)}
   b.append(el('div','sec','شروط الالتحاق'));const u2=el('ul','ul2');['أن يكون المتدرب سعودي الجنسية','أن تنطبق وظيفته مع مجال البرنامج','موظف مسجّل في التأمينات الاجتماعية','برنامج واحد فقط لكل موظف'].forEach(s=>u2.append(el('li',null,s)));b.append(u2);
-  const n=D.contacts.filter(c=>c.program===p.title).length;const f=$('pfoot');f.replaceChildren();
+  const n=D.contacts.filter(c=>progs(c).some(x=>x.program===p.title)).length;const f=$('pfoot');f.replaceChildren();
   if(n){const v=el('button','btn');v.type='button';v.textContent='عرض العملاء المرتبطين ('+n+')';v.onclick=()=>{PROG=p.title;ST='';DUE=false;$('pdlg').close();go('clients')};f.append(v)}
   if(isMgr()){const e=el('button','btn');e.type='button';e.textContent='تعديل';e.onclick=()=>{$('pdlg').close();editProgram(p)};f.append(e)}
   $('pdlg').showModal()}
@@ -494,7 +503,7 @@ $('dxl').onclick=async()=>{const X=DX;if(!X)return;const S=X.statuses,t=X.totals
   const sum=[['تقرير أداء الفريق',riyadh(),SEC?secName(SEC):'كل القطاعات'],['إجمالي العملاء',t.total],['تم التواصل',t.contacted],['مهتمون',t.interested],['اجتماع أو تسجيل',t.meetings],['تم التسجيل',t.registered],['غير مهتم',t.declined],['متدربون متوقعون',t.trainees],['متابعات متأخرة',t.overdue]];
   const team=[['العضو','العملاء',...S,'تم التواصل','متأخرة','متدربون متوقعون','آخر تحديث للعملاء','آخر ظهور'],...X.team.map(m=>[m.name,m.total,...S.map(s=>m.byStatus[s]||0),m.total-(m.byStatus[S[0]]||0),m.overdue,m.trainees,m.lastActivity?FM.format(new Date(m.lastActivity)):'',m.lastSeen?FM.format(new Date(m.lastSeen)):''])];
   const cols=['company','name','title','priority','mobile','email','linkedin','owner','status','program','trainees','followUp','notes'];
-  const cl=[['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>c[k]),secName(c.sector)])];
+  const cl=[['الشركة','الاسم','المسمى','الأولوية','الموبايل','الإيميل','LinkedIn','المسؤول','الحالة','البرنامج','المتدربين','المتابعة','ملاحظات','القطاع'],...D.contacts.filter(c=>!SEC||c.sector===SEC).map(c=>[...cols.map(k=>k==='program'?progs(c).map(x=>x.program+(x.trainees?' ('+x.trainees+')':'')).join(' | '):c[k]),secName(c.sector)])];
   const ac=[['الوقت','المستخدم','العملية','العميل','التفاصيل'],...X.activity.map(a=>[FM.format(new Date(a.at)),a.who,a.action,a.contact,a.detail])];
   try{if(!window.XLSX)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('x'));document.head.append(sc)});
     const wb=XLSX.utils.book_new();[['ملخص',sum],['الفريق',team],['العملاء',cl],['السجل',ac]].forEach(([n,d])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),n));wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'team-report-'+riyadh()+'.xlsx')}
