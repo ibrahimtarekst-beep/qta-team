@@ -205,7 +205,7 @@ dialog::backdrop{background:rgba(8,30,56,.5);backdrop-filter:blur(2px)}
        <button id="imp"><svg class="ic"><use href="#i-up"/></svg>استيراد من ملف CSV</button><button id="csv"><svg class="ic"><use href="#i-down"/></svg>تنزيل العملاء CSV</button></div></details></div></div>
     <div class="tstrip" id="team"></div>
     <div class="tb"><div class="sbox"><svg class="ic"><use href="#i-search"/></svg><input class="in" id="q" type="search" placeholder="ابحث بالاسم أو الشركة أو الإيميل أو الرقم" aria-label="بحث"></div>
-     <select class="in" id="fp" style="width:auto;margin:0" aria-label="الأولوية"></select><select class="in" id="fprog" style="width:auto;margin:0;max-width:240px" aria-label="البرنامج"></select></div>
+     <select class="in" id="fsec" style="width:auto;margin:0" aria-label="القطاع"></select><select class="in" id="fp" style="width:auto;margin:0" aria-label="الأولوية"></select><select class="in" id="fprog" style="width:auto;margin:0;max-width:240px" aria-label="البرنامج"></select></div>
     <div class="stc" id="stc"></div>
     <div class="grid" id="grid"></div><button class="btn more" id="more" hidden>عرض المزيد</button>
    </section>
@@ -337,7 +337,7 @@ let BADGE={chat:0,users:0};
 function buildNav(){const mk=(tab)=>NAV.filter(n=>n[3]()).map(n=>{const b=el('button',tab?'':'nv');b.dataset.v=n[0];b.append(ic(n[2]),el('span',null,n[1]));b.append(el('span','bd'));b.onclick=()=>go(n[0]);return b});
   $('nav').replaceChildren(...mk(false));$('tabbar').replaceChildren(...mk(true));renderBadges()}
 function renderBadges(){BADGE.users=D?((D.pending||0)+(D.resets||0)):0;document.querySelectorAll('[data-v]').forEach(b=>{const n=BADGE[b.dataset.v]||0,s=b.querySelector('.bd');s.textContent=n;s.hidden=!n;if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
-function buildSecSel(){const act=META.sectors.filter(s=>s.active);[$('secsel'),$('secsel2')].forEach(s=>{opts(s,act.map(x=>[x.id,x.name]),'كل القطاعات');s.value=SEC;s.onchange=()=>{SEC=s.value;lsSet('qtaSec',SEC);buildSecSel();document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE');go(view,true)}});
+function buildSecSel(){const act=META.sectors.filter(s=>s.active);[$('secsel'),$('secsel2'),$('fsec')].forEach(s=>{opts(s,act.map(x=>[x.id,x.name]),'كل القطاعات');s.value=SEC;s.onchange=()=>{SEC=s.value;lsSet('qtaSec',SEC);buildSecSel();document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE');go(view,true)}});
   document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE')}
 function go(v,force){view=v;['clients','programs','chat','dash','users'].forEach(n=>$('v-'+n).hidden=n!==v);renderBadges();window.scrollTo(0,0);
   if(v==='clients'){renderClients()}if(v==='programs')renderPrograms();
