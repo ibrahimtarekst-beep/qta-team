@@ -92,6 +92,8 @@ dialog::backdrop{background:rgba(8,30,56,.5);backdrop-filter:blur(2px)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g2 .full{grid-column:1/-1}
 .sec{font-weight:700;color:var(--navy);margin:16px 0 8px;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:4px}.sec:first-child{margin-top:0}
 .rad{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rad label{cursor:pointer}.rad input{position:absolute;opacity:0;pointer-events:none}.rad span{display:inline-block;padding:5px 12px;border-radius:999px;border:1.5px solid var(--line);font-size:14px}.rad input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}.rad input:focus-visible+span{outline:3px solid #7cc4f5}
+.rad label.inc span{border-color:#F2C46B;color:#92400E;background:#FFFAEB}.rad label.inc input:checked+span{background:var(--amber);border-color:var(--amber);color:#fff}
+.sthint{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FFFAEB;border:1px solid #F2C46B;color:#92400E;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sthint[hidden]{display:none}.sthint button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:5px 12px;background:var(--amber);color:#fff;cursor:pointer}
 .tl{list-style:none;margin:0;padding:0}.tl li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.tl li:first-child{border:0}.tl time{color:var(--mut);font-size:12px;min-width:92px}.tl small{display:block;color:var(--mut)}
 @media(max-width:640px){dialog{max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}.dh,.df{border-radius:0}.db{max-height:calc(100dvh - 140px)}.g2{grid-template-columns:1fr}}
 /* programs */
@@ -252,7 +254,7 @@ dialog::backdrop{background:rgba(8,30,56,.5);backdrop-filter:blur(2px)}
   <label class="f full">عدد موظفي الشركة (تقريباً)<input class="in" id="f-companySize" type="number" min="0" inputmode="numeric" placeholder="مثال: 250"><small id="csz" style="color:var(--mut)"></small></label></div>
   <div class="sec">التواصل</div><div class="g2"><label class="f">الموبايل<input class="in" id="f-mobile" dir="ltr" inputmode="tel"><small id="mwarn" style="color:var(--amber)"></small></label><label class="f">الإيميل<input class="in" id="f-email" type="email" dir="ltr"></label>
   <label class="f full">رابط LinkedIn<input class="in" id="f-linkedin" dir="ltr"></label></div>
-  <div class="sec">المتابعة</div><div class="f" style="margin-bottom:12px">الحالة<div class="rad" id="f-status"></div></div>
+  <div class="sec">المتابعة</div><div class="f" style="margin-bottom:12px">الحالة<div class="rad" id="f-status"></div><div class="sthint" id="sthint" role="status" hidden><span>الملاحظات تقول إن بيانات التواصل هي المشكلة، مش إن العميل رافض. الحالة الأنسب: «بيانات غير مكتملة».</span><button type="button" id="sthfix">اختيار «بيانات غير مكتملة»</button></div></div>
   <div class="g2"><label class="f">المسؤول<select class="in" id="f-owner"></select></label><label class="f">الأولوية<input class="in" id="f-priority" list="prl"><datalist id="prl"></datalist></label>
   <div class="full"><div class="f">البرامج التدريبية المناسبة (مع عدد المتدربين لكل برنامج)</div><div id="pl"></div><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button type="button" class="btn sm" id="padd2"><svg class="ic"><use href="#i-plus"/></svg>إضافة برنامج</button><span id="ptot" class="chip green" hidden></span></div></div>
   <label class="f">المتابعة القادمة<input class="in" id="f-followUp" type="date"></label></div>
@@ -284,6 +286,10 @@ const rpc=async(fn,body)=>{const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'PO
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'حدث خطأ');return j};
 const RL={admin:'أدمن',manager:'مدير',member:'عضو فريق',viewer:'اطلاع فقط'},SL={active:'نشط',pending:'بانتظار الموافقة',disabled:'موقوف'};
 const SC=['#94A3B8','#60A5FA','#38BDF8','#14B8A6','#2563EB','#16A34A','#E11D48'];
+const DEC='غير مهتم',INC='بيانات غير مكتملة';
+const STC={'لم يتم التواصل':'#94A3B8','تم إرسال رسالة':'#60A5FA','تم الاتصال':'#38BDF8','مهتم':'#14B8A6','اجتماع محدد':'#2563EB','تم التسجيل':'#16A34A','غير مهتم':'#E11D48','بيانات غير مكتملة':'#F59E0B'};
+const stc=(s,i)=>STC[s]||SC[i%SC.length];
+const NOCONTACT=/رقم|جوال|موبايل|هاتف|ايميل|إيميل|الإيميل|الايميل|بريد|تواصل|لا يظهر|غير موجود|غير صحيح|خطأ|غلط|ناقص|مفيش|لا يوجد|مقفل|لا يرد|مغلق/;
 const AVC=['#0A64AE','#1E9DB0','#0E9F6E','#7C3AED','#D97706','#DB2777','#475569','#0891B2'];
 const FM=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const riyadh=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Riyadh'});
@@ -366,9 +372,9 @@ function cardOf(c){const S=D.statuses,si=S.indexOf(c.status),d=el('article','cc'
   const t=el('div','cc-t');t.append(el('h3',null,c.name),el('p',null,c.title||'—'));h.append(t);d.append(h);
   const co=el('div','co');co.append(ic('bld'),el('span',null,c.company));if(META.sectors.filter(s=>s.active).length>1&&c.sector){const sc=el('span','chip',secName(c.sector));sc.style.marginInlineStart='auto';sc.style.background=secColor(c.sector)+'1f';sc.style.color=secColor(c.sector);co.append(sc)}d.append(co);
   if(c.companySize!=null){const z=el('div');z.style.cssText='display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-top:-4px';z.append(ic('users'),el('span',null,c.companySize.toLocaleString('en-US')+' موظف · '+sizeTxt(c.companySize)));d.append(z)}
-  const st=el('div','steps');for(let i=1;i<=6;i++){const b=el('i');if(si===6)b.style.background='#FDA4AF';else if(si>=i)b.style.background=SC[si];st.append(b)}d.append(st);
-  const m=el('div','meta');m.append(el('span','chip '+(si===6?'red':si>=5?'green':si>=3?'':'gray'),c.status));if(c.owner)m.append(el('span','chip gray',c.owner));if(c.priority&&c.priority!=='جديد من Apollo')m.append(el('span','chip',c.priority));
-  if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile)m.append(el('span','chip amber','بيانات ناقصة'));progs(c).forEach(x=>{const t=x.program.length>30?x.program.slice(0,30)+'…':x.program;const ch=el('span','chip',t+(x.trainees?' · '+x.trainees+' متدرب':''));ch.title=x.program;m.append(ch)});d.append(m);
+  const pi=S.filter(x=>x!==DEC&&x!==INC).indexOf(c.status),st=el('div','steps');for(let i=1;i<=6;i++){const b=el('i');if(c.status===DEC)b.style.background='#FDA4AF';else if(c.status===INC)b.style.background='#FCD34D';else if(pi>=i)b.style.background=stc(c.status,si);st.append(b)}d.append(st);
+  const m=el('div','meta');m.append(el('span','chip '+(c.status===DEC?'red':c.status===INC?'amber':pi>=5?'green':pi>=3?'':'gray'),c.status));if(c.owner)m.append(el('span','chip gray',c.owner));if(c.priority&&c.priority!=='جديد من Apollo')m.append(el('span','chip',c.priority));
+  if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile&&c.status!==INC)m.append(el('span','chip amber','بيانات ناقصة'));progs(c).forEach(x=>{const t=x.program.length>30?x.program.slice(0,30)+'…':x.program;const ch=el('span','chip',t+(x.trainees?' · '+x.trainees+' متدرب':''));ch.title=x.program;m.append(ch)});d.append(m);
   const a=el('div','acts'),dg=digits(c.mobile);a.append(act(c.mobile?'tel:+'+dg:'','phone','اتصال'),act(dg?'https://wa.me/'+dg:'','wa','واتساب',1),act(c.email?'mailto:'+c.email:'','mail','إيميل'),act(c.linkedin,'in','LinkedIn',1));
   if(canEdit(c)){const s=el('select');s.setAttribute('aria-label','الحالة');S.forEach(x=>s.add(new Option(x,x)));s.value=c.status;s.onchange=async()=>{try{D.contacts=await rpc('app_save',{p_token:token,p:{id:c.id,updatedAt:c.updatedAt,status:s.value}});toast('تم تحديث الحالة');renderClients()}catch(x){toast(fail(x),1);s.value=c.status}};a.append(s);
     const e=el('button','ib');e.type='button';e.title='تعديل';e.setAttribute('aria-label','تعديل');e.append(ic('cog'));e.onclick=()=>openEdit(c);a.append(e)}
@@ -376,10 +382,15 @@ function cardOf(c){const S=D.statuses,si=S.indexOf(c.status),d=el('article','cc'
 /* edit dialog */
 function openEdit(c){editing=c;const S=D.statuses;$('dt').textContent=c?'تعديل: '+c.name:'عميل جديد';$('ferr').textContent='';
   const sec=c?c.sector:(SEC||(META.sectors.find(s=>s.active)||{}).id);opts($('f-sector'),META.sectors.filter(s=>s.active||s.id===sec).map(s=>[s.id,s.name]));$('f-sector').value=sec;
-  $('f-status').replaceChildren(...S.map((s,i)=>{const l=el('label'),r=el('input');r.type='radio';r.name='st';r.value=s;r.checked=(c?c.status:S[0])===s;l.append(r,el('span',null,s));return l}));
+  $('f-status').replaceChildren(...S.map((s,i)=>{const l=el('label'),r=el('input');r.type='radio';r.name='st';r.value=s;r.checked=(c?c.status:S[0])===s;if(s===INC)l.className='inc';r.onchange=stHint;l.append(r,el('span',null,s));return l}));
   opts($('f-owner'),D.team);$('f-owner').value=c?c.owner:'';$('f-owner').disabled=!isMgr();$('f-owner').parentElement.hidden=!isMgr();
   $('prl').replaceChildren(...[...new Set(D.contacts.map(x=>x.priority).filter(Boolean))].map(v=>new Option(v,v)));PL=(c?progs(c):[]).map(x=>({program:x.program,trainees:x.trainees||''}));renderPL();
-  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');$('f-companySize').value=c&&c.companySize!=null?c.companySize:'';sizeHint();mobWarn();$('dlg').showModal();$('f-name').focus()}
+  ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>$('f-'+k).value=c?(c[k]||''):'');$('f-companySize').value=c&&c.companySize!=null?c.companySize:'';sizeHint();mobWarn();stHint();$('dlg').showModal();$('f-name').focus()}
+const curSt=()=>(document.querySelector('#f-status input:checked')||{}).value;
+const wrongDec=()=>curSt()===DEC&&D.statuses.includes(INC)&&(NOCONTACT.test($('f-notes').value)||(!$('f-email').value.trim()&&!$('f-mobile').value.trim()));
+function stHint(){$('sthint').hidden=!wrongDec()}
+$('f-notes').addEventListener('input',stHint);$('f-email').addEventListener('input',stHint);$('f-mobile').addEventListener('input',stHint);
+$('sthfix').onclick=()=>{const r=document.querySelector('#f-status input[value="'+INC+'"]');if(r){r.checked=true;stHint();r.focus()}};
 let PL=[];
 const progs=c=>c.programs||[];
 function renderPL(){const sid=$('f-sector').value,base=META.programs.filter(p=>p.sector===sid).map(p=>p.title);
@@ -395,7 +406,7 @@ const sizeTxt=n=>n==null||n===''?'':(n<50?'شركة صغيرة':n<250?'شركة 
 function sizeHint(){const v=$('f-companySize').value;$('csz').textContent=v===''?'':sizeTxt(+v)}$('f-companySize').oninput=sizeHint;
 function mobWarn(){const v=$('f-mobile').value.trim(),d=digits(v);$('mwarn').textContent=v&&!/^9665\d{8}$/.test(d)?'تنبيه: الرقم لا يبدو موبايل سعودي':''}$('f-mobile').oninput=mobWarn;
 $('add').onclick=()=>openEdit(null);$('close').onclick=$('cancel').onclick=()=>$('dlg').close();
-$('cform').onsubmit=async e=>{e.preventDefault();const p={sector:$('f-sector').value,status:(document.querySelector('#f-status input:checked')||{}).value};
+$('cform').onsubmit=async e=>{e.preventDefault();if(wrongDec()&&!confirm('الملاحظات تشير إلى أن بيانات التواصل ناقصة أو غير صحيحة.\nهل أنت متأكد أن العميل «غير مهتم»؟\n\nاضغط «إلغاء» للرجوع واختيار «بيانات غير مكتملة».')){$('sthint').hidden=false;return}const p={sector:$('f-sector').value,status:(document.querySelector('#f-status input:checked')||{}).value};
   ['name','company','title','mobile','email','linkedin','priority','followUp','notes'].forEach(k=>p[k]=$('f-'+k).value);if($('f-companySize').value!=='')p.companySize=+$('f-companySize').value;else if(editing&&editing.companySize!=null)p.companySize='';p.programs=PL.filter(r=>r.program).map(r=>({program:r.program,trainees:parseInt(r.trainees,10)||0}));if(isMgr())p.owner=$('f-owner').value;if(editing){p.id=editing.id;p.updatedAt=editing.updatedAt}
   $('save').disabled=true;$('ferr').textContent='';try{D.contacts=await rpc('app_save',{p_token:token,p});$('dlg').close();toast('تم الحفظ');renderClients()}catch(x){$('ferr').textContent=fail(x)}finally{$('save').disabled=false}};
 /* history */
@@ -483,7 +494,7 @@ function renderDash(X){const t=X.totals,S=X.statuses,q=X.quality||{total:0,email
   const idle=T.filter(m=>(mq[m.name]||{}).untouched===m.total);if(idle.length)I.push(['bad','لم يبدأ التواصل بعد: '+idle.map(m=>m.name).join('، ')+'.']);
   if(t.overdue)I.push(['bad',t.overdue+' متابعة متأخرة تحتاج تحرك.']);if(t.contacted)I.push(['',pct(t.interested,t.contacted)+'% من المتواصَل معهم أبدوا اهتماماً، وعددهم '+t.interested+'.']);
   if(q.needsEnrich)I.push(['bad',q.needsEnrich+' عميل بيانات التواصل عندهم ناقصة، ابدأوا بالإثراء.']);$('ins').replaceChildren(...I.map(([c,x])=>el('li',c,x)));
-  const mx=Math.max(1,...S.map(s=>X.funnel[s]||0));$('funnel').replaceChildren(...S.map((s,i)=>frow(s,X.funnel[s]||0,mx,SC[i])));
+  const mx=Math.max(1,...S.map(s=>X.funnel[s]||0));$('funnel').replaceChildren(...S.map((s,i)=>frow(s,X.funnel[s]||0,mx,stc(s,i))));
   const dl_=X.daily,dm=Math.max(1,...dl_.map(d=>d.n)),W=420,H=170,bw=W/dl_.length,sv=svgEl('svg',{viewBox:'0 0 '+W+' '+(H+26),role:'img','aria-label':'عدد التحديثات يومياً',style:'width:100%;height:auto'});
   dl_.forEach((d,i)=>{const h=d.n/dm*H,x=i*bw+4,r=svgEl('rect',{x,y:H-h,width:bw-8,height:Math.max(h,2),rx:4,fill:d.n?'#0A64AE':'#DBE8F2'});const tt=svgEl('title',{});tt.textContent=d.day+': '+d.n;r.append(tt);sv.append(r);
     if(d.n){const n=svgEl('text',{x:x+(bw-8)/2,y:H-h-4,'text-anchor':'middle','font-size':11,fill:'#06407A'});n.textContent=d.n;sv.append(n)}
@@ -493,12 +504,12 @@ function renderDash(X){const t=X.totals,S=X.statuses,q=X.quality||{total:0,email
   const SS=X.sectors||[];$('secp').hidden=SS.length<2;if(SS.length>=2){const sm=Math.max(1,...SS.map(s=>s.n));$('secs').replaceChildren(...SS.map(s=>{const r=frow(s.name,s.n,sm,s.color,'','160px 1fr 34px');r.title=s.interested+' مهتم';return r}))}
   const th=el('thead'),hr=el('tr');['العضو','العملاء','توزيع الحالات','تم التواصل','متأخرة','متدربون متوقعون','بيانات التواصل','لم يُلمس','آخر تحديث','آخر ظهور','الحساب'].forEach(h=>hr.append(el('th',null,h)));th.append(hr);const tb=el('tbody');
   X.team.forEach((m,i)=>{const r=el('tr'),done=m.total-(m.byStatus[S[0]]||0),qq=mq[m.name]||{};const n=el('td','n');n.append(el('span','rk'+(i===0?' r1':''),String(i+1)),document.createTextNode(m.name));r.append(n,el('td',null,String(m.total)));
-    const sg=el('div','seg');S.forEach((s,j)=>{const k=m.byStatus[s]||0;if(k){const b=el('i');b.style.width=(k/m.total*100)+'%';b.style.background=SC[j];b.title=s+': '+k;sg.append(b)}});const c3=el('td');c3.append(sg);
+    const sg=el('div','seg');S.forEach((s,j)=>{const k=m.byStatus[s]||0;if(k){const b=el('i');b.style.width=(k/m.total*100)+'%';b.style.background=stc(s,j);b.title=s+': '+k;sg.append(b)}});const c3=el('td');c3.append(sg);
     const bq=el('td'),wq=el('div','mq');wq.append(el('b',null,'إيميل '+(qq.email||0)),el('b',null,'موبايل '+(qq.mobile||0)));bq.append(wq);
     r.append(c3,el('td',null,done+' ('+pct(done,m.total)+'%)'),el('td',null,String(m.overdue)),el('td',null,String(m.trainees)),bq,el('td',null,String(qq.untouched||0)),el('td',null,ago(m.lastActivity)),el('td',null,ago(m.lastSeen)));
     const ac=el('td');ac.append(el('span','dot'+(m.activated?' on':'')),el('span',null,m.activated?'مفعّل':'لم يدخل بعد'));
     if(X.canReset&&m.activated){const b=el('button','btn sm','إعادة تعيين');b.style.marginInlineStart='8px';b.onclick=async()=>{if(confirm('إعادة تعيين كلمة مرور '+m.name+'؟'))try{await rpc('app_reset_password',{p_token:token,p_email:m.email});toast('تمت إعادة التعيين');loadDash()}catch(x){$('derr').textContent=fail(x)}};ac.append(b)}r.append(ac);tb.append(r)});
-  $('tt').replaceChildren(th,tb);$('lg').replaceChildren(...S.map((s,i)=>{const e=el('span',null,s);e.style.setProperty('--c',SC[i]);return e}));
+  $('tt').replaceChildren(th,tb);$('lg').replaceChildren(...S.map((s,i)=>{const e=el('span',null,s);e.style.setProperty('--c',stc(s,i));return e}));
   $('od').replaceChildren(...(X.overdueList.length?X.overdueList.map(o=>{const d=el('div');d.style.cssText='padding:8px 0;border-top:1px solid #EAF0F6';d.append(el('b',null,o.name+' · '+o.company),el('small',null,'المسؤول: '+o.owner+' · موعد المتابعة: '+o.followUp+' · '+o.status));d.firstChild.style.display=d.lastChild.style.display='block';d.lastChild.style.color='var(--mut)';return d}):[el('p','empty','لا توجد متابعات متأخرة.')]));
   $('pr').replaceChildren(...(X.programs.length?X.programs.map(p=>frow(p.program,p.n,X.programs[0].n,'#1E9DB0','','1fr 80px 30px')):[el('p','empty','لم يُحدَّد برنامج لأي عميل بعد.')]));
   $('act').replaceChildren(...(X.activity.length?X.activity.map(a=>{const li=el('li'),w=el('div');w.append(el('b',null,a.who+' · '+a.action),el('small',null,a.contact+(a.detail?' — '+a.detail:'')));li.append(el('time',null,FM.format(new Date(a.at))),w);return li}):[el('p','empty','لا يوجد نشاط بعد.')]))}
