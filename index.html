@@ -79,6 +79,7 @@ details.menu .pop{position:absolute;inset-inline-end:0;top:calc(100% + 6px);back
 .co{display:flex;gap:8px;align-items:center;color:#38526b;font-weight:600;font-size:14px}
 .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.steps i{height:5px;border-radius:3px;background:#E8EFF6}
 .meta{display:flex;gap:6px;flex-wrap:wrap}
+.em{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-top:-4px;cursor:copy;min-width:0}.em span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all}.em:hover span{color:var(--navy);text-decoration:underline}
 .acts{display:flex;gap:6px;align-items:center;margin-top:auto;padding-top:4px}
 .acts select{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:6px 8px;font-size:14px;min-height:38px}
 .more{display:block;margin:18px auto 0}
@@ -369,14 +370,18 @@ $('more').onclick=()=>{LIM+=60;renderClients()};
 $('q').oninput=()=>{LIM=60;renderClients()};$('fp').onchange=()=>{LIM=60;renderClients()};$('fprog').onchange=()=>{PROG=$('fprog').value;LIM=60;renderClients()};
 const digits=m=>{let d=String(m||'').replace(/[^\d]/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('05'))d='966'+d.slice(1);return d};
 function act(href,icn,label,ext){const a=el('a','ib');a.append(ic(icn));a.title=label;a.setAttribute('aria-label',label);if(href){a.href=href;if(ext){a.target='_blank';a.rel='noopener'}}else a.setAttribute('aria-disabled','true');return a}
+function copyTxt(v,label){const done=()=>toast('تم نسخ '+label+': '+v);if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(done,()=>prompt('انسخ '+label+':',v));else prompt('انسخ '+label+':',v)}
+function mailAct(email){const a=act('','mail','نسخ الإيميل');if(email){a.removeAttribute('aria-disabled');a.href='#';a.title='نسخ الإيميل: '+email;a.onclick=e=>{e.preventDefault();copyTxt(email,'الإيميل')}}return a}
+function contactLine(c){if(!c.email)return null;const z=el('div','em');z.title='اضغط لنسخ الإيميل';z.append(ic('mail'));const s=el('span',null,c.email);s.dir='ltr';z.append(s);z.onclick=()=>copyTxt(c.email,'الإيميل');return z}
 function cardOf(c){const S=D.statuses,si=S.indexOf(c.status),d=el('article','cc'),h=el('div','cc-h');h.append(avatar(c.name));
   const t=el('div','cc-t');t.append(el('h3',null,c.name),el('p',null,c.title||'—'));h.append(t);d.append(h);
   const co=el('div','co');co.append(ic('bld'),el('span',null,c.company));if(META.sectors.filter(s=>s.active).length>1&&c.sector){const sc=el('span','chip',secName(c.sector));sc.style.marginInlineStart='auto';sc.style.background=secColor(c.sector)+'1f';sc.style.color=secColor(c.sector);co.append(sc)}d.append(co);
   if(c.companySize!=null){const z=el('div');z.style.cssText='display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-top:-4px';z.append(ic('users'),el('span',null,c.companySize.toLocaleString('en-US')+' موظف · '+sizeTxt(c.companySize)));d.append(z)}
+  {const cl=contactLine(c);if(cl)d.append(cl)}
   const pi=S.filter(x=>x!==DEC&&x!==INC).indexOf(c.status),st=el('div','steps');for(let i=1;i<=6;i++){const b=el('i');if(c.status===DEC)b.style.background='#FDA4AF';else if(c.status===INC)b.style.background='#FCD34D';else if(pi>=i)b.style.background=stc(c.status,si);st.append(b)}d.append(st);
   const m=el('div','meta');m.append(el('span','chip '+(c.status===DEC?'red':c.status===INC?'amber':pi>=5?'green':pi>=3?'':'gray'),c.status));if(c.owner)m.append(el('span','chip gray',c.owner));if(c.priority&&c.priority!=='جديد من Apollo')m.append(el('span','chip',c.priority));
   if(c.followUp){m.append(el('span','chip '+(isDue(c)?'amber':'gray'),'متابعة '+c.followUp))}if(!c.email&&!c.mobile&&c.status!==INC)m.append(el('span','chip amber','بيانات ناقصة'));progs(c).forEach(x=>{const t=x.program.length>30?x.program.slice(0,30)+'…':x.program;const ch=el('span','chip',t+(x.trainees?' · '+x.trainees+' متدرب':''));ch.title=x.program;m.append(ch)});d.append(m);
-  const a=el('div','acts'),dg=digits(c.mobile);a.append(act(c.mobile?'tel:+'+dg:'','phone','اتصال'),act(dg?'https://wa.me/'+dg:'','wa','واتساب',1),act(c.email?'mailto:'+c.email:'','mail','إيميل'),act(c.linkedin,'in','LinkedIn',1));
+  const a=el('div','acts'),dg=digits(c.mobile);a.append(act(c.mobile?'tel:+'+dg:'','phone','اتصال'),act(dg?'https://wa.me/'+dg:'','wa','واتساب',1),mailAct(c.email),act(c.linkedin,'in','LinkedIn',1));
   if(canEdit(c)){const s=el('select');s.setAttribute('aria-label','الحالة');S.forEach(x=>s.add(new Option(x,x)));s.value=c.status;s.onchange=async()=>{try{D.contacts=await rpc('app_save',{p_token:token,p:{id:c.id,updatedAt:c.updatedAt,status:s.value}});toast('تم تحديث الحالة');renderClients()}catch(x){toast(fail(x),1);s.value=c.status}};a.append(s);
     const e=el('button','ib');e.type='button';e.title='تعديل';e.setAttribute('aria-label','تعديل');e.append(ic('cog'));e.onclick=()=>openEdit(c);a.append(e)}
   const hb=el('button','ib');hb.type='button';hb.title='السجل';hb.setAttribute('aria-label','سجل العميل');hb.append(ic('hist'));hb.onclick=()=>openHist(c);a.append(hb);d.append(a);return d}
