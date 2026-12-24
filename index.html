@@ -339,7 +339,9 @@ let BADGE={chat:0,users:0};
 function buildNav(){const mk=(tab)=>NAV.filter(n=>n[3]()).map(n=>{const b=el('button',tab?'':'nv');b.dataset.v=n[0];b.append(ic(n[2]),el('span',null,n[1]));b.append(el('span','bd'));b.onclick=()=>go(n[0]);return b});
   $('nav').replaceChildren(...mk(false));$('tabbar').replaceChildren(...mk(true));renderBadges()}
 function renderBadges(){BADGE.users=D?((D.pending||0)+(D.resets||0)):0;document.querySelectorAll('[data-v]').forEach(b=>{const n=BADGE[b.dataset.v]||0,s=b.querySelector('.bd');s.textContent=n;s.hidden=!n;if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
-function buildSecSel(){const act=META.sectors.filter(s=>s.active);[$('secsel'),$('secsel2'),$('fsec')].forEach(s=>{opts(s,act.map(x=>[x.id,x.name]),(D&&D.me.role!=='member'&&act.some(x=>x.private))?'مسرعة المهارات':'كل القطاعات');s.value=SEC;s.onchange=()=>{SEC=s.value;lsSet('qtaSec',SEC);buildSecSel();document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE');go(view,true)}});
+function buildSecSel(){const act=META.sectors.filter(s=>s.active),mgr=!!(D&&D.me.role!=='member');
+  if(mgr&&act.length&&!act.some(x=>x.id===SEC)){SEC=(act.find(x=>!x.private)||act[0]).id;lsSet('qtaSec',SEC)}
+  [$('secsel'),$('secsel2'),$('fsec')].forEach(s=>{opts(s,act.map(x=>[x.id,x.name]),mgr?null:'كل القطاعات');s.value=SEC;s.onchange=()=>{SEC=s.value;lsSet('qtaSec',SEC);buildSecSel();document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE');go(view,true)}});
   document.documentElement.style.setProperty('--sec',SEC?secColor(SEC):'#0A64AE')}
 function go(v,force){view=v;['clients','programs','chat','dash','users'].forEach(n=>$('v-'+n).hidden=n!==v);renderBadges();window.scrollTo(0,0);
   if(v==='clients'){renderClients()}if(v==='programs')renderPrograms();
