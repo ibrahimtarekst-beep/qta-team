@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نموذج الترشيح — مبادرة مسرعة المهارات</title>
+<style>
+:root{--bg:#F3F6FA;--ink:#0F2338;--mut:#5B7085;--line:#E1E9F1;--navy:#0B3C6E;--blue:#0A64AE;--green:#0E9F6E;--red:#C2410C}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.hero{background:linear-gradient(135deg,#0B3C6E,#0A64AE 60%,#1E9DB0);color:#fff;padding:28px 18px 60px}
+.hero .w{max-width:820px;margin:auto}.hero small{opacity:.85}.hero h1{margin:6px 0 4px;font-size:26px}.hero p{margin:0;opacity:.92}
+main{max-width:820px;margin:-40px auto 40px;padding:0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(15,35,56,.06);padding:18px 18px 20px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 12px;color:var(--navy)}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:10px}
+.in{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
+.in:focus{outline:3px solid #b9dcf7;border-color:var(--blue)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:620px){.g2{grid-template-columns:1fr}}
+.pg{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.pg.on{border-color:var(--blue);background:#F5FAFF}
+.pg>label.h{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:0;cursor:pointer}
+.pg>label.h input{margin-top:5px;width:18px;height:18px}.pg .meta{color:var(--mut);font-size:13px}
+.det{margin-top:10px;display:none}.pg.on .det{display:block}
+.tr{display:grid;grid-template-columns:1.3fr 1fr 1fr 36px;gap:6px;margin-bottom:6px}@media(max-width:620px){.tr{grid-template-columns:1fr 1fr}.tr .in:first-child{grid-column:1/-1}}
+.tr .in{margin:0}
+.btn{font:inherit;font-weight:700;border:1.5px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;padding:12px 22px;font-size:17px}.btn.sm{padding:5px 10px;font-size:14px}.btn:disabled{opacity:.6}
+.x{border:0;background:#FFF1F2;color:var(--red);border-radius:8px;cursor:pointer;font-size:18px}
+.cond{background:#FFFAEB;border:1px solid #F2C46B;border-radius:12px;padding:10px 14px;font-size:14px;color:#7c4a03}
+.cond ul{margin:6px 0 0;padding-inline-start:20px}
+.ok{text-align:center;padding:36px 18px}.ok b{display:block;font-size:22px;color:var(--green);margin-bottom:6px}
+.err{color:var(--red);font-weight:600;min-height:1.2em}
+.tot{font-weight:700;color:var(--green)}
+footer{text-align:center;color:var(--mut);font-size:13px;margin:20px 0}
+</style></head><body>
+<div class="hero"><div class="w"><small>أكاديمية التدريب النوعي · مبادرة «مسرعة المهارات»</small><h1>نموذج ترشيح الموظفين</h1><p id="hsub">برامج تدريبية مجانية بشهادات معتمدة</p></div></div>
+<main id="m"><div class="card" id="load">جارٍ التحميل...</div></main>
+<footer>البيانات تُستخدم فقط لتسجيل المرشحين في برامج المبادرة.</footer>
+<script>
+const SB='https://wuwivgseeqmjgtvtddmy.supabase.co',KEY='sb_publishable_ZWfhj_lLc5nSS_1VkGXW3w_Xt1wUofZ';
+const rpc=async(fn,body)=>{const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(body)}).catch(()=>{throw new Error('تعذّر الاتصال بالإنترنت، حاول مرة أخرى')});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'حدث خطأ');return j};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const t=new URLSearchParams(location.search).get('t')||'';
+const M=document.getElementById('m');
+function fail(msg){M.replaceChildren(Object.assign(el('div','card'),{}));M.firstChild.append(el('p','err',msg))}
+function inp(ph,v,type){const i=el('input','in');i.placeholder=ph;i.value=v||'';if(type)i.type=type;return i}
+function field(label,i){const l=el('label',null,label);l.append(i);return l}
+async function start(){if(!/^[0-9a-f]{24}$/.test(t))return fail('الرابط غير صالح. تواصل مع منسق الأكاديمية.');
+ let D;try{D=await rpc('app_nom_get',{p_t:t})}catch(x){return fail(x.message)}
+ document.getElementById('hsub').textContent='جهة: '+D.company+(D.sector?' · '+D.sector:'');
+ const prev={};(D.items||[]).forEach(x=>prev[x.program]=x);
+ const c1=el('div','card');c1.append(el('h2',null,'١. بيانات المنسق من طرفكم'));
+ const cn=inp('الاسم',D.coord.name),ct=inp('المسمى الوظيفي',D.coord.title),cp=inp('05XXXXXXXX',D.coord.phone,'tel'),ce=inp('name@company.com',D.coord.email,'email');cp.dir=ce.dir='ltr';
+ const g=el('div','g2');g.append(field('الاسم *',cn),field('المسمى الوظيفي',ct),field('الجوال *',cp),field('الإيميل',ce));c1.append(g);
+ const c2=el('div','card');c2.append(el('h2',null,'٢. البرامج المطلوبة والمرشحين'),el('p',null,'اختر البرنامج واكتب عدد المرشحين، ويمكنك إضافة الأسماء الآن أو لاحقاً.'));c2.lastChild.style.cssText='margin:-6px 0 12px;color:var(--mut);font-size:14px';
+ const P=[];
+ if(!D.programs.length)c2.append(el('p',null,'لا توجد برامج متاحة لهذا القطاع حالياً، تواصل مع منسق الأكاديمية.'));
+ D.programs.forEach(p=>{const old=prev[p.title],box=el('div','pg'+(old?' on':'')),h=el('label','h'),cb=el('input');cb.type='checkbox';cb.checked=!!old;
+  const tx=el('div');tx.append(el('b',null,p.title),el('div','meta',[p.level,p.hours?p.hours+' ساعة':'',p.days?p.days+' أيام':'',p.mode].filter(Boolean).join(' · ')));h.append(cb,tx);box.append(h);
+  const det=el('div','det'),cnt=inp('عدد المرشحين',old?old.count:'','number');cnt.min='1';cnt.max='500';cnt.style.maxWidth='200px';det.append(field('عدد المرشحين *',cnt));
+  const rows=el('div'),add=el('button','btn sm','+ إضافة اسم مرشح');add.type='button';
+  const addRow=v=>{const r=el('div','tr'),a=inp('اسم المرشح',v&&v.name),b=inp('المسمى',v&&v.title),c=inp('الجوال',v&&v.phone,'tel'),x=el('button','x','×');c.dir='ltr';x.type='button';x.setAttribute('aria-label','حذف');x.onclick=()=>{r.remove();sync()};a.oninput=sync;r.append(a,b,c,x);rows.append(r)};
+  (old&&old.trainees||[]).forEach(addRow);add.onclick=()=>{addRow();sync();rows.lastChild.firstChild.focus()};
+  det.append(rows,add);box.append(det);c2.append(box);
+  function sync(){const n=[...rows.children].filter(r=>r.firstChild.value.trim()).length;if(n&&(+cnt.value||0)<n)cnt.value=n;tot()}
+  cb.onchange=()=>{box.classList.toggle('on',cb.checked);if(cb.checked&&!cnt.value)cnt.focus();tot()};cnt.oninput=tot;
+  P.push({p,cb,cnt,rows})});
+ const tl=el('p','tot');c2.append(tl);
+ function tot(){const n=P.filter(x=>x.cb.checked).reduce((a,x)=>a+(+x.cnt.value||0),0);tl.textContent=n?'الإجمالي: '+n+' مرشح':''}
+ tot();
+ const c3=el('div','card');const cond=el('div','cond');cond.append(el('b',null,'شروط الالتحاق'));const ul=el('ul');['أن يكون المتدرب سعودي الجنسية','أن تنطبق وظيفته مع مجال البرنامج','موظف مسجّل في التأمينات الاجتماعية','برنامج واحد فقط لكل موظف'].forEach(s=>ul.append(el('li',null,s)));cond.append(ul);
+ const ok=el('label');ok.style.cssText='display:flex;gap:8px;align-items:center;color:var(--ink);margin:12px 0';const okc=el('input');okc.type='checkbox';okc.checked=!!D.submitted;ok.append(okc,document.createTextNode('أؤكد أن الشروط تنطبق على المرشحين'));
+ const note=el('textarea','in');note.rows=2;note.value=D.note||'';note.maxLength=500;
+ const er=el('p','err'),sb=el('button','btn pri',D.submitted?'تحديث الترشيح':'إرسال الترشيح');sb.type='button';
+ c3.append(cond,ok,field('ملاحظات (اختياري)',note),er,sb);
+ if(D.submitted){const n=el('div','card');n.append(el('b',null,'✅ تم استلام ترشيحكم سابقاً — يمكنكم تعديله وإعادة الإرسال.'));n.style.color='var(--green)';M.replaceChildren(n,c1,c2,c3)}else M.replaceChildren(c1,c2,c3);
+ sb.onclick=async()=>{er.textContent='';const items=P.filter(x=>x.cb.checked).map(x=>({program:x.p.title,count:+x.cnt.value||0,trainees:[...x.rows.children].map(r=>({name:r.children[0].value.trim(),title:r.children[1].value.trim(),phone:r.children[2].value.trim()})).filter(v=>v.name)}));
+  if(!cn.value.trim()||!cp.value.trim()){er.textContent='اكتب اسم المنسق ورقم جواله';cn.focus();return}
+  if(!items.length){er.textContent='اختر برنامجاً واحداً على الأقل';return}
+  const bad=items.find(x=>!x.count&&!x.trainees.length);if(bad){er.textContent='اكتب عدد المرشحين لبرنامج: '+bad.program;return}
+  if(!okc.checked){er.textContent='أكّد انطباق الشروط على المرشحين';return}
+  sb.disabled=true;try{const r=await rpc('app_nom_submit',{p_t:t,p:{coordName:cn.value,coordTitle:ct.value,coordPhone:cp.value,coordEmail:ce.value,note:note.value,confirm:true,items}});
+   const d=el('div','card ok');d.append(el('b',null,'شكراً لكم 🌷 تم استلام الترشيح'),el('p',null,r.total+' مرشح. سيتواصل معكم منسق الأكاديمية لتأكيد المواعيد.'));const again=el('button','btn','تعديل الترشيح');again.onclick=()=>location.reload();d.append(again);M.replaceChildren(d);window.scrollTo(0,0)}
+  catch(x){er.textContent=x.message}finally{sb.disabled=false}};
+}
+start();
+</script></body></html>
