@@ -1,5 +1,5 @@
 -- مهامي اليوم + نموذج الترشيح + التذكير الصباحي
--- شغّله مرة واحدة من Supabase → SQL Editor → New query → الصق الملف → Run
+-- طُبّق على قاعدة البيانات بتاريخ 31/12/2026 (محفوظ هنا للتوثيق).
 -- آمن للتكرار: لا يحذف ولا يغيّر أي بيانات موجودة.
 
 create table if not exists public.nominations(
@@ -83,7 +83,6 @@ begin
  first := n.submitted_at is null;
  update public.nominations set submitted_at=now(), submits=submits+1, coord_name=left(btrim(p->>'coordName'),120), coord_title=left(btrim(coalesce(p->>'coordTitle','')),120),
   coord_phone=left(btrim(p->>'coordPhone'),30), coord_email=left(btrim(coalesce(p->>'coordEmail','')),120), items=clean, note=left(btrim(coalesce(p->>'note','')),500) where id=n.id;
- delete from public.contact_programs where contact_id=c.id;
  insert into public.contact_programs(contact_id,program,trainees) select c.id, x->>'program', (x->>'count')::int from jsonb_array_elements(clean) x on conflict (contact_id,program) do update set trainees=excluded.trainees;
  old_st := c.status;
  update public.contacts set status='تم التسجيل', program=(clean->0->>'program'), trainees=total::text,
